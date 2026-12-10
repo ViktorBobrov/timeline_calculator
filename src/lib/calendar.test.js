@@ -6,9 +6,13 @@ import {
   buildSearchParams,
   calculate,
   dayOfYear,
+  dayOfYearFromParts,
   daysInYear,
+  isoFromUtcParts,
+  makeWeekendYearData,
   parseISODate,
   parseSearchParams,
+  parseWorkingDays,
 } from './calendar.js';
 
 function blankYear(year) {
@@ -240,6 +244,73 @@ describe('calculate', () => {
         }),
       (error) => error.code === 'MISSING_YEAR' && error.missingYear === 2026,
     );
+  });
+});
+
+describe('parseWorkingDays и вспомогательные даты', () => {
+  it('parseWorkingDays принимает только целые в диапазоне', () => {
+    assert.equal(parseWorkingDays('22'), 22);
+    assert.equal(parseWorkingDays(' 7 '), 7);
+    assert.equal(parseWorkingDays('007'), 7);
+    assert.equal(parseWorkingDays('3660'), 3660);
+    assert.equal(parseWorkingDays('0'), null);
+    assert.equal(parseWorkingDays('3661'), null);
+    assert.equal(parseWorkingDays('abc'), null);
+    assert.equal(parseWorkingDays(''), null);
+    assert.equal(parseWorkingDays('1.5'), null);
+    assert.equal(parseWorkingDays('12abc'), null);
+    assert.equal(parseWorkingDays('-3'), null);
+  });
+
+  it('parseSearchParams отбрасывает days=12abc', () => {
+    assert.equal(parseSearchParams('?days=12abc').days, 5);
+  });
+
+  it('dayOfYearFromParts совпадает с dayOfYear', () => {
+    assert.equal(dayOfYearFromParts(2026, 0, 1), dayOfYear(parseISODate('2026-01-01')));
+    assert.equal(dayOfYearFromParts(2028, 1, 29), dayOfYear(parseISODate('2028-02-29')));
+    assert.equal(dayOfYearFromParts(2026, 11, 31), dayOfYear(parseISODate('2026-12-31')));
+    assert.equal(dayOfYearFromParts(2028, 11, 31), dayOfYear(parseISODate('2028-12-31')));
+  });
+
+  it('isoFromUtcParts', () => {
+    assert.equal(isoFromUtcParts(2026, 0, 5), '2026-01-05');
+    assert.equal(isoFromUtcParts(2026, 0, 32), '2026-02-01');
+  });
+});
+
+describe('сценарий из README', () => {
+  const readmeDecember2026 = yearMaps({
+    2026: {
+      ru: makeWeekendYearData(2026),
+      by: withType(makeWeekendYearData(2026), '2026-12-25', DAY_OFF),
+    },
+  });
+
+  it('режим joint: сдача 30.12.2026, 22 засчитано, 8 пропущено; 25.12 рабочий для RU, не для BY', () => {
+    const result = calculate({
+      start: '2026-12-01',
+      workingDays: 22,
+      mode: 'joint',
+      ...readmeDecember2026,
+    });
+
+    assert.equal(result.deadline, '2026-12-30');
+    assert.equal(result.counted.length, 22);
+    assert.equal(result.skipped.length, 8);
+    assert.ok(result.ruCounted.includes('2026-12-25'));
+    assert.ok(!result.byCounted.includes('2026-12-25'));
+  });
+
+  it('режим ru с теми же данными: та же сдача, праздник BY не сдвигает срок', () => {
+    const result = calculate({
+      start: '2026-12-01',
+      workingDays: 22,
+      mode: 'ru',
+      ...readmeDecember2026,
+    });
+
+    assert.equal(result.deadline, '2026-12-30');
   });
 });
 

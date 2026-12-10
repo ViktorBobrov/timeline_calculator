@@ -7,6 +7,10 @@ export const DAY_WORKING = 0;
 export const DAY_OFF = 1;
 export const DAY_SHORTENED = 2;
 
+export const MAX_WORKING_DAYS = 3660;
+
+const MAX_SCAN_STEPS = 36600;
+
 export const CALENDAR_LABELS = { ru: 'RU', by: 'BY' };
 
 export function isLeapYear(year) {
@@ -52,6 +56,26 @@ export function addDays(date, days) {
 export function dayOfYear(date) {
   const start = Date.UTC(date.getUTCFullYear(), 0, 1);
   return Math.floor((date.getTime() - start) / 86400000) + 1;
+}
+
+export function parseWorkingDays(value) {
+  const text = String(value ?? '').trim();
+  if (!/^\d+$/.test(text)) {
+    return null;
+  }
+  const days = Number(text);
+  if (!Number.isInteger(days) || days < 1 || days > MAX_WORKING_DAYS) {
+    return null;
+  }
+  return days;
+}
+
+export function isoFromUtcParts(year, monthIndex0, day) {
+  return toISODate(new Date(Date.UTC(year, monthIndex0, day)));
+}
+
+export function dayOfYearFromParts(year, monthIndex0, day) {
+  return Math.floor((Date.UTC(year, monthIndex0, day) - Date.UTC(year, 0, 1)) / 86400000) + 1;
 }
 
 export function parseYearData(raw, year) {
@@ -172,8 +196,10 @@ export function calculate(options) {
   if (!['ru', 'by', 'joint'].includes(mode)) {
     throw new Error(`Неизвестный режим: ${mode}. Допустимо: ru, by, joint.`);
   }
-  if (!Number.isInteger(workingDays) || workingDays < 1 || workingDays > 3660) {
-    throw new Error('Срок должен быть целым числом от 1 до 3660 рабочих дней.');
+  if (!Number.isInteger(workingDays) || workingDays < 1 || workingDays > MAX_WORKING_DAYS) {
+    throw new Error(
+      `Срок должен быть целым числом от 1 до ${MAX_WORKING_DAYS} рабочих дней.`,
+    );
   }
 
   const needRu = mode === 'ru' || mode === 'joint';
@@ -185,7 +211,7 @@ export function calculate(options) {
   const byCounted = [];
   const skipped = [];
 
-  for (let step = 0; step < 36600; step += 1) {
+  for (let step = 0; step < MAX_SCAN_STEPS; step += 1) {
     const year = cursor.getUTCFullYear();
     const iso = toISODate(cursor);
     const ruData = ruByYear.get(year);
@@ -269,10 +295,7 @@ function parseExclusionList(value) {
 
 export function parseSearchParams(search) {
   const params = new URLSearchParams(search);
-  let days = Number.parseInt(params.get('days') || '5', 10);
-  if (!Number.isInteger(days) || days < 1 || days > 3660) {
-    days = 5;
-  }
+  const days = parseWorkingDays(params.get('days') ?? '') ?? 5;
   const rawMode = params.get('mode');
   const mode = ['ru', 'by', 'joint'].includes(rawMode) ? rawMode : 'joint';
   let start = params.get('start') || '';

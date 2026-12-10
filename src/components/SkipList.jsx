@@ -1,11 +1,4 @@
-import { parseISODate } from '../lib/calendar.js';
-
-const dateFormat = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
+import { formatRuDateLong } from '../lib/format.js';
 
 export default function SkipList({ skipped }) {
   return (
@@ -17,7 +10,7 @@ export default function SkipList({ skipped }) {
         <ul>
           {skipped.map((day) => (
             <li key={day.date}>
-              {dateFormat.format(parseISODate(day.date))} — {day.reasons.join(', ')}
+              {formatRuDateLong(day.date)} — {day.reasons.join(', ')}
             </li>
           ))}
         </ul>
