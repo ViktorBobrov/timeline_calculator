@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import { parseISODate } from '../lib/calendar.js';
 import MonthGrid from './MonthGrid.jsx';
 
@@ -14,59 +15,91 @@ function monthsBetween(startIso, endIso) {
   return months;
 }
 
-export default function CountryCalendars({
-  start,
-  deadline,
-  ruCountedDates,
-  byCountedDates,
-  ruDays,
-  byDays,
-  ruExclusions,
-  byExclusions,
+const CountryCalendarsBody = memo(function CountryCalendarsBody({
+  data,
   onToggleRu,
   onToggleBy,
 }) {
-  const months = monthsBetween(start, deadline);
-  const countries = [
-    {
-      id: 'ru',
-      title: 'Россия',
-      daysByYear: ruDays,
-      exclusions: ruExclusions,
-      countedDates: ruCountedDates,
-      onToggle: onToggleRu,
-    },
-    {
-      id: 'by',
-      title: 'Беларусь',
-      daysByYear: byDays,
-      exclusions: byExclusions,
-      countedDates: byCountedDates,
-      onToggle: onToggleBy,
-    },
-  ];
+  const months = useMemo(
+    () => monthsBetween(data.params.start, data.result.deadline),
+    [data.params.start, data.result.deadline],
+  );
 
-  return (
-    <div className="calendars">
-      {countries.map((country) => (
-        <section key={country.id} className="country">
-          <h2>{country.title}</h2>
-          {months.map((item) => (
-            <MonthGrid
-              key={`${country.id}-${item.year}-${item.month}`}
-              year={item.year}
-              month={item.month}
-              countryLabel={country.title}
-              daysByYear={country.daysByYear}
-              exclusions={country.exclusions}
-              start={start}
-              deadline={deadline}
-              countedDates={country.countedDates}
-              onToggle={country.onToggle}
-            />
-          ))}
-        </section>
+  const ruCounted = useMemo(() => new Set(data.result.ruCounted), [data.result]);
+  const byCounted = useMemo(() => new Set(data.result.byCounted), [data.result]);
+
+  const ruExclusions = useMemo(
+    () => new Set(data.params.ruExclusions),
+    [data.params.ruExclusions],
+  );
+  const byExclusions = useMemo(
+    () => new Set(data.params.byExclusions),
+    [data.params.byExclusions],
+  );
+
+  const countries = useMemo(
+    () => [
+      {
+        id: 'ru',
+        title: 'Россия',
+        daysByYear: data.ruByYear,
+        exclusions: ruExclusions,
+        countedDates: ruCounted,
+        onToggle: onToggleRu,
+      },
+      {
+        id: 'by',
+        title: 'Беларусь',
+        daysByYear: data.byByYear,
+        exclusions: byExclusions,
+        countedDates: byCounted,
+        onToggle: onToggleBy,
+      },
+    ],
+    [
+      data.ruByYear,
+      data.byByYear,
+      ruExclusions,
+      byExclusions,
+      ruCounted,
+      byCounted,
+      onToggleRu,
+      onToggleBy,
+    ],
+  );
+
+  const start = data.params.start;
+  const deadline = data.result.deadline;
+
+  return countries.map((country) => (
+    <section key={country.id} className="country">
+      <h2>{country.title}</h2>
+      {months.map((item) => (
+        <MonthGrid
+          key={`${country.id}-${item.year}-${item.month}`}
+          year={item.year}
+          month={item.month}
+          countryLabel={country.title}
+          daysByYear={country.daysByYear}
+          exclusions={country.exclusions}
+          start={start}
+          deadline={deadline}
+          countedDates={country.countedDates}
+          onToggle={country.onToggle}
+        />
       ))}
+    </section>
+  ));
+});
+
+export default function CountryCalendars({ data, onToggleRu, onToggleBy, isRefreshing }) {
+  return (
+    <div className="calendars" aria-busy={isRefreshing}>
+      <CountryCalendarsBody
+        data={data}
+        onToggleRu={onToggleRu}
+        onToggleBy={onToggleBy}
+      />
     </div>
   );
 }

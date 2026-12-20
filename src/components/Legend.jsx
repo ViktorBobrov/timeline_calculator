@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 const ITEMS = [
   ['day-working', 'рабочий'],
   ['day-off', 'выходной'],
@@ -8,7 +10,7 @@ const ITEMS = [
   ['day-deadline', 'сдача'],
 ];
 
-export default function Legend() {
+const Legend = memo(function Legend() {
   return (
     <ul className="legend">
       {ITEMS.map(([type, label]) => (
@@ -18,4 +20,6 @@ export default function Legend() {
       ))}
     </ul>
   );
-}
+});
+
+export default Legend;

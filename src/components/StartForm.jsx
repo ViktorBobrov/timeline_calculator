@@ -1,6 +1,17 @@
+import { useId } from 'react';
 import { MODE_OPTIONS } from './modes.js';
 
-export default function StartForm({ start, days, mode, onChange }) {
+export default function StartForm({
+  start,
+  days,
+  mode,
+  daysError,
+  onStartChange,
+  onDaysChange,
+  onDaysCommit,
+  onModeChange,
+}) {
+  const daysErrorId = useId();
   return (
     <form
       className="form"
@@ -15,7 +26,7 @@ export default function StartForm({ start, days, mode, onChange }) {
           name="start"
           value={start}
           onChange={(event) => {
-            onChange({ start: event.target.value });
+            onStartChange(event.target.value);
           }}
         />
       </label>
@@ -29,11 +40,25 @@ export default function StartForm({ start, days, mode, onChange }) {
           step="1"
           inputMode="numeric"
           value={days}
+          aria-invalid={daysError ? true : undefined}
+          aria-describedby={daysError ? daysErrorId : undefined}
           onChange={(event) => {
-            onChange({ days: event.target.value });
+            onDaysChange(event.target.value);
+          }}
+          onBlur={onDaysCommit}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              onDaysCommit();
+            }
           }}
         />
       </label>
+      {daysError && (
+        <p id={daysErrorId} className="error">
+          {daysError}
+        </p>
+      )}
       <fieldset className="modes">
         <legend>Календарь</legend>
         {MODE_OPTIONS.map((option) => (
@@ -44,7 +69,7 @@ export default function StartForm({ start, days, mode, onChange }) {
               value={option.id}
               checked={mode === option.id}
               onChange={() => {
-                onChange({ mode: option.id });
+                onModeChange(option.id);
               }}
             />
             {option.label}

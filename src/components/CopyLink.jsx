@@ -1,6 +1,9 @@
-export default function CopyLink({ copyState, linkRef, onCopy }) {
+export default function CopyLink({ copyState, linkRef, onCopy, shareUrl }) {
   return (
     <div className="share">
+      <span className="visually-hidden" role="status">
+        {copyState === 'copied' ? 'Ссылка скопирована' : ''}
+      </span>
       <button type="button" onClick={onCopy}>
         Скопировать ссылку
       </button>
@@ -10,7 +13,7 @@ export default function CopyLink({ copyState, linkRef, onCopy }) {
           ref={linkRef}
           className="link-field"
           readOnly
-          value={window.location.href}
+          value={shareUrl}
           aria-label="Ссылка на расчёт"
           onFocus={(event) => {
             event.target.select();

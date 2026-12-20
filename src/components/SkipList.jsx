@@ -1,6 +1,7 @@
+import { memo } from 'react';
 import { formatRuDateLong } from '../lib/format.js';
 
-export default function SkipList({ skipped }) {
+const SkipList = memo(function SkipList({ skipped }) {
   return (
     <section className="skips">
       <h2>Пропущенные дни</h2>
@@ -17,4 +18,6 @@ export default function SkipList({ skipped }) {
       )}
     </section>
   );
-}
+});
+
+export default SkipList;

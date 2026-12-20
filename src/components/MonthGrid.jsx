@@ -1,4 +1,10 @@
-import { dayOfYear, parseISODate } from '../lib/calendar.js';
+import { memo } from 'react';
+import {
+  DAY_OFF,
+  DAY_SHORTENED,
+  dayOfYearFromParts,
+  isoFromUtcParts,
+} from '../lib/calendar.js';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
@@ -8,37 +14,20 @@ const monthTitle = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'UTC',
 });
 
-function isoOf(year, month, day) {
-  const date = new Date(Date.UTC(year, month, day));
-  const y = date.getUTCFullYear();
-  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(date.getUTCDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function typeOf(daysByYear, iso) {
-  const date = parseISODate(iso);
-  const days = daysByYear.get(date.getUTCFullYear());
-  if (!days) {
-    return null;
-  }
-  return days[dayOfYear(date) - 1];
-}
-
 function typeLabel(type, excluded) {
   if (excluded) {
     return 'исключение';
   }
-  if (type === 1) {
+  if (type === DAY_OFF) {
     return 'выходной';
   }
-  if (type === 2) {
+  if (type === DAY_SHORTENED) {
     return 'сокращённый';
   }
   return 'рабочий';
 }
 
-export default function MonthGrid({
+const MonthGrid = memo(function MonthGrid({
   year,
   month,
   countryLabel,
@@ -51,6 +40,8 @@ export default function MonthGrid({
 }) {
   const leadingBlanks = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
   const dayCount = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const firstDayOfYear = dayOfYearFromParts(year, month, 1);
+  const yearDays = daysByYear.get(year) ?? null;
   const cells = [];
 
   for (let index = 0; index < leadingBlanks; index += 1) {
@@ -58,9 +49,9 @@ export default function MonthGrid({
   }
 
   for (let day = 1; day <= dayCount; day += 1) {
-    const iso = isoOf(year, month, day);
-    const type = typeOf(daysByYear, iso);
-    const excluded = exclusions.includes(iso);
+    const iso = isoFromUtcParts(year, month, day);
+    const type = yearDays ? yearDays[firstDayOfYear + day - 2] : null;
+    const excluded = exclusions.has(iso);
     const marks = [];
     if (iso === start) {
       marks.push('старт');
@@ -72,9 +63,9 @@ export default function MonthGrid({
       marks.push('сдача');
     }
     const classes = ['day'];
-    if (type === 1) {
+    if (type === DAY_OFF) {
       classes.push('day-off');
-    } else if (type === 2) {
+    } else if (type === DAY_SHORTENED) {
       classes.push('day-short');
     } else {
       classes.push('day-working');
@@ -105,8 +96,8 @@ export default function MonthGrid({
       >
         <span className="day-number">{day}</span>
         {excluded && <span className="day-tag">искл</span>}
-        {type === 1 && !excluded && <span className="day-tag">вых</span>}
-        {type === 2 && !excluded && <span className="day-tag">сокр</span>}
+        {type === DAY_OFF && !excluded && <span className="day-tag">вых</span>}
+        {type === DAY_SHORTENED && !excluded && <span className="day-tag">сокр</span>}
         {marks.length > 0 && <span className="day-tag">{marks.join(' ')}</span>}
       </button>,
     );
@@ -125,4 +116,6 @@ export default function MonthGrid({
       </div>
     </section>
   );
-}
+});
+
+export default MonthGrid;
